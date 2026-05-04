@@ -205,6 +205,7 @@ _default_calendar_aliases = {
     "XPHL": "XNYS",
     "NYMEX": "CMES",
     "COMEX": "CMES",
+    "EUREX": "XEUR",
     "AEB": "XAMS",
     "BM": "XMAD",
     "BUX": "XBUD",
@@ -229,6 +230,11 @@ _default_calendar_aliases = {
     "VSE": "XWBO",
     "WSE": "XWAR",
     "LUXSE": "XLUX",
+    "N.VILNIUS": "XLIT",
+    "N.RIGA": "XRIS",
+    "N.TALLINN": "XTAL",
+    "LJSE": "XLJU",
+    "SWB": "XSTU",
 }
 
 default_calendar_names = sorted(_default_calendar_factories.keys())
