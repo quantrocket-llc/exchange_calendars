@@ -576,16 +576,43 @@ precomputed_shanghai_holidays = pd.to_datetime(
         "2024-10-04",
         "2024-10-07",
         "2025-01-01",
+        "2025-01-28",
         "2025-01-29",
         "2025-01-30",
         "2025-01-31",
         "2025-02-03",
+        "2025-02-04",
         "2025-04-04",
         "2025-05-01",
+        "2025-05-02",
+        "2025-05-05",
+        "2025-06-02",
         "2025-10-01",
         "2025-10-02",
         "2025-10-03",
-        "2025-10-04",
+        "2025-10-06",
+        "2025-10-07",
+        "2025-10-08",
+        # 2026 holidays - https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml
+        "2026-01-01",
+        "2026-01-02",
+        "2026-02-16",
+        "2026-02-17",
+        "2026-02-18",
+        "2026-02-19",
+        "2026-02-20",
+        "2026-02-23",
+        "2026-04-06",
+        "2026-05-01",
+        "2026-05-04",
+        "2026-05-05",
+        "2026-06-19",
+        "2026-09-25",
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
     ]
 )
 
@@ -593,13 +620,14 @@ precomputed_shanghai_holidays = pd.to_datetime(
 class XSHGExchangeCalendar(PrecomputedExchangeCalendar):
     """
     Exchange calendar for the Shanghai Stock Exchange (XSHG, XSSC, SSE).
+    http://english.sse.com.cn/start/trading/schedule/
 
     Open time: 9:30 Asia/Shanghai
     Lunch break: 11:30 - 13:00 Asia/Shanghai
     Close time: 15:00 Asia/Shanghai
 
     Due to the complexity around the Shanghai exchange holidays, we are
-    hardcoding a list of holidays covering 1999-2025, inclusive. There are
+    hardcoding a list of holidays covering 1999-2026, inclusive. There are
     no known early closes or late opens.
     """
 

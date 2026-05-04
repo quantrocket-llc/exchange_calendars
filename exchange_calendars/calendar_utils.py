@@ -7,6 +7,7 @@ from .exchange_calendar import ExchangeCalendar
 from .exchange_calendar_aixk import AIXKExchangeCalendar
 from .exchange_calendar_asex import ASEXExchangeCalendar
 from .exchange_calendar_bvmf import BVMFExchangeCalendar
+from .exchange_calendar_xcys import XCYSExchangeCalendar
 from .exchange_calendar_cmes import CMESExchangeCalendar
 from .exchange_calendar_cmes_equity import CMESEquityExchangeCalendar
 from .exchange_calendar_cmes_equity_liquid import CMESEquityLiquidHoursExchangeCalendar
@@ -14,6 +15,8 @@ from .exchange_calendar_cbot import CBOTExchangeCalendar
 from .exchange_calendar_iepa import IEPAExchangeCalendar
 from .exchange_calendar_xams import XAMSExchangeCalendar
 from .exchange_calendar_xasx import XASXExchangeCalendar
+from .exchange_calendar_xbel import XBELExchangeCalendar
+from .exchange_calendar_xbda import XBDAExchangeCalendar
 from .exchange_calendar_xbkk import XBKKExchangeCalendar
 from .exchange_calendar_xbog import XBOGExchangeCalendar
 from .exchange_calendar_xbom import XBOMExchangeCalendar
@@ -21,12 +24,14 @@ from .exchange_calendar_xbru import XBRUExchangeCalendar
 from .exchange_calendar_xbse import XBSEExchangeCalendar
 from .exchange_calendar_xbud import XBUDExchangeCalendar
 from .exchange_calendar_xbue import XBUEExchangeCalendar
+from .exchange_calendar_xbra import XBRAExchangeCalendar
 from .exchange_calendar_xcbf import XCBFExchangeCalendar
 from .exchange_calendar_xcse import XCSEExchangeCalendar
 from .exchange_calendar_xdub import XDUBExchangeCalendar
 from .exchange_calendar_xdus import XDUSExchangeCalendar
 from .exchange_calendar_xeee import XEEEExchangeCalendar
 from .exchange_calendar_xetr import XETRExchangeCalendar
+from .exchange_calendar_xeur import XEURExchangeCalendar
 from .exchange_calendar_xfra import XFRAExchangeCalendar
 from .exchange_calendar_xham import XHAMExchangeCalendar
 from .exchange_calendar_xhel import XHELExchangeCalendar
@@ -40,7 +45,10 @@ from .exchange_calendar_xkls import XKLSExchangeCalendar
 from .exchange_calendar_xkrx import XKRXExchangeCalendar
 from .exchange_calendar_xlim import XLIMExchangeCalendar
 from .exchange_calendar_xlis import XLISExchangeCalendar
+from .exchange_calendar_xlit import XLITExchangeCalendar
+from .exchange_calendar_xlju import XLJUExchangeCalendar
 from .exchange_calendar_xlon import XLONExchangeCalendar
+from .exchange_calendar_xlux import XLUXExchangeCalendar
 from .exchange_calendar_xmad import XMADExchangeCalendar
 from .exchange_calendar_xmex import XMEXExchangeCalendar
 from .exchange_calendar_xmil import XMILExchangeCalendar
@@ -51,19 +59,23 @@ from .exchange_calendar_xosl import XOSLExchangeCalendar
 from .exchange_calendar_xpar import XPARExchangeCalendar
 from .exchange_calendar_xphs import XPHSExchangeCalendar
 from .exchange_calendar_xpra import XPRAExchangeCalendar
+from .exchange_calendar_xris import XRISExchangeCalendar
 from .exchange_calendar_xsau import XSAUExchangeCalendar
 from .exchange_calendar_xses import XSESExchangeCalendar
 from .exchange_calendar_xsgo import XSGOExchangeCalendar
 from .exchange_calendar_xshg import XSHGExchangeCalendar
+from .exchange_calendar_xstu import XSTUExchangeCalendar
 from .exchange_calendar_xsto import XSTOExchangeCalendar
 from .exchange_calendar_xswx import XSWXExchangeCalendar
 from .exchange_calendar_xtae import XTAEExchangeCalendar
 from .exchange_calendar_xtai import XTAIExchangeCalendar
+from .exchange_calendar_xtal import XTALExchangeCalendar
 from .exchange_calendar_xtks import XTKSExchangeCalendar
 from .exchange_calendar_xtse import XTSEExchangeCalendar
 from .exchange_calendar_xwar import XWARExchangeCalendar
 from .exchange_calendar_xwbo import XWBOExchangeCalendar
 from .exchange_calendar_us_extended_hours import USExtendedHoursExchangeCalendar
+from .exchange_calendar_xzag import XZAGExchangeCalendar
 from .us_futures_calendar import QuantopianUSFuturesCalendar
 from .weekday_calendar import WeekdayCalendar
 
@@ -72,6 +84,7 @@ _default_calendar_factories = {
     "AIXK": AIXKExchangeCalendar,
     "ASEX": ASEXExchangeCalendar,
     "BVMF": BVMFExchangeCalendar,
+    "XCYS": XCYSExchangeCalendar,
     "CMES": CMESExchangeCalendar,
     "CBOT": CBOTExchangeCalendar,
     "CME_EQUITY": CMESEquityExchangeCalendar,
@@ -79,6 +92,8 @@ _default_calendar_factories = {
     "IEPA": IEPAExchangeCalendar,
     "XAMS": XAMSExchangeCalendar,
     "XASX": XASXExchangeCalendar,
+    "XBEL": XBELExchangeCalendar,
+    "XBDA": XBDAExchangeCalendar,
     "XBKK": XBKKExchangeCalendar,
     "XBOG": XBOGExchangeCalendar,
     "XBOM": XBOMExchangeCalendar,
@@ -86,6 +101,7 @@ _default_calendar_factories = {
     "XBSE": XBSEExchangeCalendar,
     "XBUD": XBUDExchangeCalendar,
     "XBUE": XBUEExchangeCalendar,
+    "XBRA": XBRAExchangeCalendar,
     "XCBF": XCBFExchangeCalendar,
     "XCSE": XCSEExchangeCalendar,
     "XDUB": XDUBExchangeCalendar,
@@ -93,6 +109,7 @@ _default_calendar_factories = {
     "XEEE": XEEEExchangeCalendar,
     "XFRA": XFRAExchangeCalendar,
     "XETR": XETRExchangeCalendar,
+    "XEUR": XEURExchangeCalendar,
     "XHAM": XHAMExchangeCalendar,
     "XHEL": XHELExchangeCalendar,
     "XHKG": XHKGExchangeCalendar,
@@ -105,7 +122,10 @@ _default_calendar_factories = {
     "XKRX": XKRXExchangeCalendar,
     "XLIM": XLIMExchangeCalendar,
     "XLIS": XLISExchangeCalendar,
+    "XLIT": XLITExchangeCalendar,
+    "XLJU": XLJUExchangeCalendar,
     "XLON": XLONExchangeCalendar,
+    "XLUX": XLUXExchangeCalendar,
     "XMAD": XMADExchangeCalendar,
     "XMEX": XMEXExchangeCalendar,
     "XMIL": XMILExchangeCalendar,
@@ -116,18 +136,22 @@ _default_calendar_factories = {
     "XPAR": XPARExchangeCalendar,
     "XPHS": XPHSExchangeCalendar,
     "XPRA": XPRAExchangeCalendar,
+    "XRIS": XRISExchangeCalendar,
     "XSAU": XSAUExchangeCalendar,
     "XSES": XSESExchangeCalendar,
     "XSGO": XSGOExchangeCalendar,
     "XSHG": XSHGExchangeCalendar,
     "XSTO": XSTOExchangeCalendar,
+    "XSTU": XSTUExchangeCalendar,
     "XSWX": XSWXExchangeCalendar,
     "XTAE": XTAEExchangeCalendar,
     "XTAI": XTAIExchangeCalendar,
+    "XTAL": XTALExchangeCalendar,
     "XTKS": XTKSExchangeCalendar,
     "XTSE": XTSEExchangeCalendar,
     "XWAR": XWARExchangeCalendar,
     "XWBO": XWBOExchangeCalendar,
+    "XZAG": XZAGExchangeCalendar,
     # Miscellaneous calendars.
     "us_extended_hours": USExtendedHoursExchangeCalendar,
     "us_futures": QuantopianUSFuturesCalendar,
@@ -204,12 +228,13 @@ _default_calendar_aliases = {
     "TSEJ": "XTKS",
     "VSE": "XWBO",
     "WSE": "XWAR",
+    "LUXSE": "XLUX",
 }
 
 default_calendar_names = sorted(_default_calendar_factories.keys())
 
 
-class ExchangeCalendarDispatcher(object):
+class ExchangeCalendarDispatcher:
     """
     A class for dispatching and caching exchange calendars.
 
@@ -231,7 +256,7 @@ class ExchangeCalendarDispatcher(object):
         self._calendar_factories = dict(calendar_factories)
         self._aliases = dict(aliases)
         # key: factory name, value: (calendar, dict of calendar kwargs)
-        self._factory_output_cache: dict(str, tuple(ExchangeCalendar, dict)) = {}
+        self._factory_output_cache: dict[str, tuple[ExchangeCalendar, dict]] = {}
 
     def _fabricate(self, name: str, **kwargs) -> ExchangeCalendar:
         """Fabricate calendar with `name` and `**kwargs`."""
@@ -254,8 +279,7 @@ class ExchangeCalendarDispatcher(object):
         calendar, calendar_kwargs = self._factory_output_cache.get(name, (None, None))
         if calendar is not None and calendar_kwargs == kwargs:
             return calendar
-        else:
-            return None
+        return None
 
     def get_calendar(
         self,
@@ -321,10 +345,11 @@ class ExchangeCalendarDispatcher(object):
         # will raise InvalidCalendarName if name not valid
         name = self.resolve_alias(name)
 
-        kwargs = {}
-        for k, v in zip(["start", "end", "side"], [start, end, side]):
-            if v is not None:
-                kwargs[k] = v
+        kwargs = {
+            k: v
+            for k, v in zip(["start", "end", "side"], [start, end, side], strict=True)
+            if v is not None
+        }
 
         if name in self._calendars:
             if kwargs:
@@ -333,8 +358,7 @@ class ExchangeCalendarDispatcher(object):
                     f" as a specific instance of class"
                     f" {self._calendars[name].__class__}, not as a calendar factory."
                 )
-            else:
-                return self._calendars[name]
+            return self._calendars[name]
 
         if kwargs.get("start"):
             kwargs["start"] = parse_date(kwargs["start"], "start", raise_oob=False)

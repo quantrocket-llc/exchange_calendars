@@ -13,16 +13,13 @@
 # limitations under the License.
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from calendar import day_name
 import collections
-from collections.abc import Sequence, Callable
-import datetime
 import functools
 import operator
-from typing import TYPE_CHECKING, Literal, Any
 import warnings
-from zoneinfo import ZoneInfo
+from abc import ABC, abstractmethod
+from calendar import day_name
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -31,10 +28,11 @@ from pandas.tseries.holiday import AbstractHolidayCalendar
 from pandas.tseries.offsets import CustomBusinessDay
 
 from exchange_calendars import errors
+
 from .calendar_helpers import (
-    UTC,
     NANOSECONDS_PER_MINUTE,
     NP_NAT,
+    UTC,
     Date,
     Minute,
     Session,
@@ -53,6 +51,10 @@ from .calendar_helpers import (
 from .utils.pandas_utils import days_at_time
 
 if TYPE_CHECKING:
+    import datetime
+    from collections.abc import Callable, Sequence
+    from zoneinfo import ZoneInfo
+
     from pandas._libs.tslibs.nattype import NaTType
 
 
@@ -61,6 +63,8 @@ GLOBAL_DEFAULT_START = pd.Timestamp.now().floor("D") - pd.DateOffset(years=20)
 # day or minute.
 GLOBAL_DEFAULT_END = pd.Timestamp.now().floor("D") + pd.DateOffset(years=1)
 
+ONE_MINUTE = pd.Timedelta(1, "min")
+ONE_HOUR = pd.Timedelta("1h")
 NANOS_IN_MINUTE = 60000000000
 MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY = range(7)
 WEEKDAYS = (MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY)
@@ -105,7 +109,7 @@ def _group_times(
     return elements[0].append(elements[1:])
 
 
-class deprecate:
+class deprecate:  # noqa: N801
     """Decorator for deprecated ExchangeCalendar methods."""
 
     def __init__(
@@ -119,7 +123,7 @@ class deprecate:
     def __call__(self, f: Callable) -> Callable:
         @functools.wraps(f)
         def wrapped_f(*args, **kwargs):
-            warnings.warn(self._message(f), FutureWarning)
+            warnings.warn(self._message(f), FutureWarning)  # noqa: B028
             return f(*args, **kwargs)
 
         return wrapped_f
@@ -272,8 +276,7 @@ class ExchangeCalendar(ABC):
         bound_min = cls.bound_min()
         if bound_min is None:
             return GLOBAL_DEFAULT_START
-        else:
-            return max(GLOBAL_DEFAULT_START, bound_min)
+        return max(GLOBAL_DEFAULT_START, bound_min)
 
     @classmethod
     def default_end(cls) -> pd.Timestamp:
@@ -285,10 +288,9 @@ class ExchangeCalendar(ABC):
         bound_max = cls.bound_max()
         if bound_max is None:
             return GLOBAL_DEFAULT_END
-        else:
-            return min(GLOBAL_DEFAULT_END, bound_max)
+        return min(GLOBAL_DEFAULT_END, bound_max)
 
-    def __init__(
+    def __init__(  # noqa: PLR0915  # can lose noqa post changes when min pandas bumps to 2.0
         self,
         start: Date | None = None,
         end: Date | None = None,
@@ -367,8 +369,27 @@ class ExchangeCalendar(ABC):
             _all_days, self._break_ends, _special_closes
         )
 
-        break_starts = None if self._break_starts is None else self._break_starts
-        break_ends = None if self._break_ends is None else self._break_ends
+        break_starts = (
+            self._break_starts
+            if self._break_starts is not None
+            else pd.DatetimeIndex([np.nan] * len(_all_days), tz=UTC)
+        )
+        break_ends = (
+            self._break_ends
+            if self._break_ends is not None
+            else pd.DatetimeIndex([np.nan] * len(_all_days), tz=UTC)
+        )
+
+        # NOTE can lose this if line when min supported version of pandas bumps to
+        # 2.0 (`as_unit` introduced in pandas 2.0) and just dedent the content.
+        # NB pre v3.0 pandas infers resolution here as "ns", not so in v3 which would
+        # otherwise infer as "us".
+        if pd.__version__ >= "3.0.0":
+            _all_days = _all_days.as_unit("ns")
+            self._opens = self._opens.as_unit("ns")
+            self._closes = self._closes.as_unit("ns")
+            break_starts = break_starts.as_unit("ns")
+            break_ends = break_ends.as_unit("ns")
         self.schedule = pd.DataFrame(
             index=_all_days,
             data=collections.OrderedDict(
@@ -379,7 +400,6 @@ class ExchangeCalendar(ABC):
                     ("close", self._closes),
                 ]
             ),
-            dtype="datetime64[ns, UTC]",
         )
 
         self.opens_nanos = self.schedule.open.values.astype(np.int64)
@@ -389,8 +409,15 @@ class ExchangeCalendar(ABC):
 
         _check_breaks_match(self.break_starts_nanos, self.break_ends_nanos)
 
-        self._late_opens = _special_opens.index
-        self._early_closes = _special_closes.index
+        # NOTE If / when min pandas bumps to 2.0 can reduce all the following to just
+        # the content of the if clause. (`as_unit`` introduced in pandas 2.0).
+        # NB pre v3.0 pandas infers resolution here as "ns", not so in v3.
+        if pd.__version__ >= "3.0.0":
+            self._late_opens = _special_opens.index.as_unit("ns")
+            self._early_closes = _special_closes.index.as_unit("ns")
+        else:
+            self._late_opens = _special_opens.index
+            self._early_closes = _special_closes.index
 
     # --------------- Calendar definition methods/properties --------------
     # Methods and properties in this section should be overriden or
@@ -400,7 +427,7 @@ class ExchangeCalendar(ABC):
     @abstractmethod
     def name(self) -> str:
         """Calendar name."""
-        raise NotImplementedError()
+        raise NotImplementedError
 
     def _bound_min_error_msg(self, start: pd.Timestamp) -> str:
         """Return error message to handle `start` being out-of-bounds.
@@ -431,7 +458,7 @@ class ExchangeCalendar(ABC):
     @abstractmethod
     def tz(self) -> ZoneInfo:
         """Calendar timezone."""
-        raise NotImplementedError()
+        raise NotImplementedError
 
     @property
     @abstractmethod
@@ -464,7 +491,7 @@ class ExchangeCalendar(ABC):
                 (pd.Timestamp("1998-12-07"), datetime.time(9, 0)),
             )
         """
-        raise NotImplementedError()
+        raise NotImplementedError
 
     @property
     def break_start_times(
@@ -518,7 +545,7 @@ class ExchangeCalendar(ABC):
                 (pd.Timestamp("2016-08-01"), datetime.time(17, 30)),
             )
         """
-        raise NotImplementedError()
+        raise NotImplementedError
 
     @property
     def weekmask(self) -> str:
@@ -579,7 +606,7 @@ class ExchangeCalendar(ABC):
         return []
 
     @property
-    def special_opens(self) -> list[tuple[datetime.time, HolidayCalendar] | int]:
+    def special_opens(self) -> list[tuple[datetime.time, HolidayCalendar | int]]:
         """Regular non-standard open times.
 
         Example of what would be defined as a special open:
@@ -692,7 +719,10 @@ class ExchangeCalendar(ABC):
         return []
 
     def apply_special_offsets(
-        self, sessions: pd.DatetimeIndex, start: pd.Timestamp, end: pd.Timestamp
+        self,
+        sessions: pd.DatetimeIndex,  # noqa: ARG002
+        start: pd.Timestamp,  # noqa: ARG002
+        end: pd.Timestamp,  # noqa: ARG002
     ) -> None:
         """Hook for subclass to apply changes.
 
@@ -713,7 +743,7 @@ class ExchangeCalendar(ABC):
         -----
         Incorporated to provide hook to `exchange_calendar_xkrx`.
         """
-        return None
+        return
 
     # ------------------------------------------------------------------
     # -- NO method below this line should be overriden on a subclass! --
@@ -735,8 +765,7 @@ class ExchangeCalendar(ABC):
         """List of valid `side` options."""
         if cls.close_times == cls.open_times:
             return ["left", "right"]
-        else:
-            return ["both", "left", "right", "neither"]
+        return ["both", "left", "right", "neither"]
 
     @property
     def side(self) -> Literal["left", "right", "both", "neither"]:
@@ -837,32 +866,28 @@ class ExchangeCalendar(ABC):
         """Each session's first minute as an integer."""
         if self.side in self._LEFT_SIDES:
             return self.opens_nanos
-        else:
-            return one_minute_later(self.opens_nanos)
+        return one_minute_later(self.opens_nanos)
 
     @functools.cached_property
     def last_minutes_nanos(self) -> np.ndarray:
         """Each session's last minute as an integer."""
         if self.side in self._RIGHT_SIDES:
             return self.closes_nanos
-        else:
-            return one_minute_earlier(self.closes_nanos)
+        return one_minute_earlier(self.closes_nanos)
 
     @functools.cached_property
     def last_am_minutes_nanos(self) -> np.ndarray:
         """Each morning subsessions's last minute as an integer."""
         if self.side in self._RIGHT_SIDES:
             return self.break_starts_nanos
-        else:
-            return one_minute_earlier(self.break_starts_nanos)
+        return one_minute_earlier(self.break_starts_nanos)
 
     @functools.cached_property
     def first_pm_minutes_nanos(self) -> np.ndarray:
         """Each afternoon subsessions's first minute as an integer."""
         if self.side in self._LEFT_SIDES:
             return self.break_ends_nanos
-        else:
-            return one_minute_later(self.break_ends_nanos)
+        return one_minute_later(self.break_ends_nanos)
 
     def _minutes_as_series(self, nanos: np.ndarray, name: str) -> pd.Series:
         """Convert trading minute nanos to pd.Series."""
@@ -984,13 +1009,13 @@ class ExchangeCalendar(ABC):
         """Return open time for a given session."""
         if _parse:
             session = parse_session(self, session, "session")
-        return self.schedule.at[session, "open"]
+        return self.schedule.loc[session, "open"]
 
     def session_close(self, session: Session, _parse: bool = True) -> pd.Timestamp:
         """Return close time for a given session."""
         if _parse:
             session = parse_session(self, session, "session")
-        return self.schedule.at[session, "close"]
+        return self.schedule.loc[session, "close"]
 
     def session_break_start(
         self, session: Session, _parse: bool = True
@@ -1001,8 +1026,7 @@ class ExchangeCalendar(ABC):
         """
         if _parse:
             session = parse_session(self, session, "session")
-        break_start = self.schedule.at[session, "break_start"]
-        return break_start
+        return self.schedule.loc[session, "break_start"]
 
     def session_break_end(
         self, session: Session, _parse: bool = True
@@ -1013,8 +1037,7 @@ class ExchangeCalendar(ABC):
         """
         if _parse:
             session = parse_session(self, session, "session")
-        break_end = self.schedule.at[session, "break_end"]
-        return break_end
+        return self.schedule.loc[session, "break_end"]
 
     def session_open_close(
         self, session: Session, _parse: bool = True
@@ -1116,7 +1139,7 @@ class ExchangeCalendar(ABC):
         """
         if _parse:
             session = parse_session(self, session)
-        return pd.notna(self.session_break_start(session))
+        return bool(pd.notna(self.session_break_start(session)))
 
     def next_session(self, session: Session, _parse: bool = True) -> pd.Timestamp:
         """Return session that immediately follows a given session.
@@ -1140,9 +1163,10 @@ class ExchangeCalendar(ABC):
             return self.schedule.index[idx + 1]
         except IndexError:
             if idx == len(self.schedule.index) - 1:
-                raise errors.RequestedSessionOutOfBounds(self, False) from None
-            else:
-                raise
+                raise errors.RequestedSessionOutOfBounds(
+                    self, too_early=False
+                ) from None
+            raise
 
     def previous_session(self, session: Session, _parse: bool = True) -> pd.Timestamp:
         """Return session that immediately preceeds a given session.
@@ -1163,7 +1187,7 @@ class ExchangeCalendar(ABC):
         """
         idx = self._get_session_idx(session, _parse=_parse)
         if not idx:
-            raise errors.RequestedSessionOutOfBounds(self, True)
+            raise errors.RequestedSessionOutOfBounds(self, too_early=True)
         return self.schedule.index[idx - 1]
 
     def session_minutes(
@@ -1212,7 +1236,7 @@ class ExchangeCalendar(ABC):
         idx = self._get_session_idx(session, _parse=_parse) + count
         if idx >= len(self.sessions):
             raise errors.RequestedSessionOutOfBounds(self, too_early=False)
-        elif idx < 0:
+        if idx < 0:
             raise errors.RequestedSessionOutOfBounds(self, too_early=True)
         return self.sessions[idx]
 
@@ -1285,21 +1309,20 @@ class ExchangeCalendar(ABC):
             date = parse_date(date, calendar=self)
         if self.is_session(date, _parse=False):
             return date
-        elif direction in ["next", "previous"]:
+        if direction in ["next", "previous"]:
             idx = self._get_date_idx(date, _parse=False)
             if direction == "previous":
                 idx -= 1
             return self.sessions[idx]
-        elif direction == "none":
+        if direction == "none":
             raise ValueError(
                 f"`date` '{date}' does not represent a session. Consider passing"
                 " a `direction`."
             )
-        else:
-            raise ValueError(
-                f"'{direction}' is not a valid `direction`. Valid `direction`"
-                ' values are "next", "previous" and "none".'
-            )
+        raise ValueError(
+            f"'{direction}' is not a valid `direction`. Valid `direction`"
+            ' values are "next", "previous" and "none".'
+        )
 
     # Methods that interrogate a given minute (trading or non-trading).
 
@@ -1413,9 +1436,8 @@ class ExchangeCalendar(ABC):
         is_trading_minute = self.is_trading_minute(minute, _parse=False)
         if is_trading_minute or not ignore_breaks:
             return is_trading_minute
-        else:
-            # not a trading minute although should return True if in break
-            return self.is_break_minute(minute, _parse=False)
+        # not a trading minute although should return True if in break
+        return self.is_break_minute(minute, _parse=False)
 
     def is_open_at_time(
         self,
@@ -1493,7 +1515,7 @@ class ExchangeCalendar(ABC):
         if not self.has_break or ignore_breaks:
             # only one check requried
             bv = op_left(self.opens_nanos, nano) & op_right(nano, self.closes_nanos)
-            return bv.any()
+            return bool(bv.any())
 
         break_starts_nanos = self.break_starts_nanos.copy()
         bv_missing = self.break_starts.isna()
@@ -1504,7 +1526,7 @@ class ExchangeCalendar(ABC):
 
         bv_am = op_left(self.opens_nanos, nano) & op_right(nano, break_starts_nanos)
         bv_pm = op_left(break_ends_nanos, nano) & op_right(nano, self.closes_nanos)
-        return (bv_am | bv_pm).any()
+        return bool((bv_am | bv_pm).any())
 
     def next_open(self, minute: Minute, _parse: bool = True) -> pd.Timestamp:
         """Return next open that follows a given minute.
@@ -1532,8 +1554,7 @@ class ExchangeCalendar(ABC):
                     "Minute cannot be the last open or later (received `minute`"
                     f" parsed as '{minute}'.)"
                 ) from None
-            else:
-                raise
+            raise
 
         return pd.Timestamp(self.opens_nanos[idx], tz=UTC)
 
@@ -1563,8 +1584,7 @@ class ExchangeCalendar(ABC):
                     "Minute cannot be the last close (received `minute` parsed as"
                     f" '{minute}'.)"
                 ) from None
-            else:
-                raise
+            raise
         return pd.Timestamp(self.closes_nanos[idx], tz=UTC)
 
     def previous_open(self, minute: Minute, _parse: bool = True) -> pd.Timestamp:
@@ -1593,8 +1613,7 @@ class ExchangeCalendar(ABC):
                     "Minute cannot be the first open (received `minute` parsed as"
                     f" '{minute}'.)"
                 ) from None
-            else:
-                raise
+            raise
 
         return pd.Timestamp(self.opens_nanos[idx], tz=UTC)
 
@@ -1624,8 +1643,7 @@ class ExchangeCalendar(ABC):
                     "Minute cannot be the first close or earlier (received"
                     f" `minute` parsed as '{minute}'.)"
                 ) from None
-            else:
-                raise
+            raise
 
         return pd.Timestamp(self.closes_nanos[idx], tz=UTC)
 
@@ -1655,7 +1673,7 @@ class ExchangeCalendar(ABC):
         except IndexError:
             # dt > last_minute handled via parsing
             if minute == self.last_minute:
-                raise errors.RequestedMinuteOutOfBounds(self, False) from None
+                raise errors.RequestedMinuteOutOfBounds(self, too_early=False) from None
         return self.minutes[idx]
 
     def previous_minute(self, minute: Minute, _parse: bool = True) -> pd.Timestamp:
@@ -1684,10 +1702,10 @@ class ExchangeCalendar(ABC):
         except ValueError:
             # dt < first_minute handled via parsing
             if minute == self.first_minute:
-                raise errors.RequestedMinuteOutOfBounds(self, True) from None
+                raise errors.RequestedMinuteOutOfBounds(self, too_early=True) from None
         return self.minutes[idx]
 
-    def minute_to_session(
+    def minute_to_session(  # noqa: C901
         self,
         minute: Minute,
         direction: Literal["next", "previous", "none"] = "next",
@@ -1731,30 +1749,28 @@ class ExchangeCalendar(ABC):
             # Resolve call here.
             if direction == "next":
                 return self.first_session
-            else:
-                raise ValueError(
-                    f"Received `minute` as '{minute}' although this is earlier than the"
-                    f" calendar's first trading minute ({self.first_minute}). Consider"
-                    " passing `direction` as 'next' to get first session."
-                )
+            raise ValueError(
+                f"Received `minute` as '{minute}' although this is earlier than the"
+                f" calendar's first trading minute ({self.first_minute}). Consider"
+                " passing `direction` as 'next' to get first session."
+            )
 
         if minute.value > self.minutes_nanos[-1]:
             # Resolve call here.
             if direction == "previous":
                 return self.last_session
-            else:
-                raise ValueError(
-                    f"Received `minute` as '{minute}' although this is later than the"
-                    f" calendar's last trading minute ({self.last_minute}). Consider"
-                    " passing `direction` as 'previous' to get last session."
-                )
+            raise ValueError(
+                f"Received `minute` as '{minute}' although this is later than the"
+                f" calendar's last trading minute ({self.last_minute}). Consider"
+                " passing `direction` as 'previous' to get last session."
+            )
 
         idx = np.searchsorted(self.last_minutes_nanos, minute.value)
         current_or_next_session = self.schedule.index[idx]
 
         if direction == "next":
             return current_or_next_session
-        elif direction == "previous":
+        if direction == "previous":
             if not self.is_open_on_minute(minute, ignore_breaks=True, _parse=False):
                 return self.schedule.index[idx - 1]
         elif direction == "none":
@@ -1899,15 +1915,14 @@ class ExchangeCalendar(ABC):
             minute = parse_timestamp(minute, calendar=self)
         if self.is_trading_minute(minute, _parse=False):
             return minute
-        elif direction == "next":
+        if direction == "next":
             return self.next_minute(minute, _parse=False)
-        elif direction == "previous":
+        if direction == "previous":
             return self.previous_minute(minute, _parse=False)
-        else:
-            raise ValueError(
-                f"`minute` '{minute}' is not a trading minute. Consider passing"
-                " `direction` as 'next' or 'previous'."
-            )
+        raise ValueError(
+            f"`minute` '{minute}' is not a trading minute. Consider passing"
+            " `direction` as 'next' or 'previous'."
+        )
 
     def minute_offset(
         self, minute: TradingMinute, count: int, _parse: bool = True
@@ -1939,11 +1954,11 @@ class ExchangeCalendar(ABC):
         idx = self._get_minute_idx(minute) + count
         if idx >= len(self.minutes_nanos):
             raise errors.RequestedMinuteOutOfBounds(self, too_early=False)
-        elif idx < 0:
+        if idx < 0:
             raise errors.RequestedMinuteOutOfBounds(self, too_early=True)
         return self.minutes[idx]
 
-    def minute_offset_by_sessions(
+    def minute_offset_by_sessions(  # noqa: C901, PLR0912
         self,
         minute: TradingMinute,
         count: int = 1,
@@ -1999,22 +2014,23 @@ class ExchangeCalendar(ABC):
             if minute.value > self.minutes_nanos[-1]:
                 raise errors.RequestedMinuteOutOfBounds(self, too_early=False)
 
-        if self.is_trading_minute(minute, _parse=False):
+        if self.is_trading_minute(minute, _parse=False) and (
+            self.minute_to_session(minute, _parse=False) == target_session
+        ):
             # this guard is necessary as minute can be for a different session than the
             # intended if the gap between sessions is less than any difference in the
             # open or close times (i.e. only relevant if base and target sessions have
             # different open/close times.
-            if self.minute_to_session(minute, _parse=False) == target_session:
-                return minute
+            return minute
         first_minute = self.session_first_minute(target_session, _parse=False)
         if minute < first_minute:
             return first_minute
         last_minute = self.session_last_minute(target_session, _parse=False)
         if minute > last_minute:
             return last_minute
-        elif self.is_break_minute(minute, _parse=False):
+        if self.is_break_minute(minute, _parse=False):
             return self.session_last_am_minute(target_session, _parse=False)
-        assert False, "offset minute should have resolved!"
+        raise AssertionError("offset minute should have resolved!")
 
     # Methods that evaluate or interrogate a range of minutes.
 
@@ -2075,7 +2091,7 @@ class ExchangeCalendar(ABC):
                 f" ({self.first_minute}). `count` cannot be lower than"
                 f" {count - end_idx} for `minute` '{minute}'."
             )
-        elif end_idx >= len(self.minutes_nanos):
+        if end_idx >= len(self.minutes_nanos):
             raise ValueError(
                 f"Minutes window cannot end after the calendar's last minute"
                 f" ({self.last_minute}). `count` cannot be higher than"
@@ -2251,7 +2267,7 @@ class ExchangeCalendar(ABC):
                 f" ({self.first_session}). `count` cannot be lower than"
                 f" {count - end_idx} for `session` '{session}'."
             )
-        elif end_idx >= len(self.sessions):
+        if end_idx >= len(self.sessions):
             raise ValueError(
                 f"Sessions window cannot end after the last calendar session"
                 f" ({self.last_session}). `count` cannot be higher than"
@@ -2336,7 +2352,7 @@ class ExchangeCalendar(ABC):
         nanos = session_diff - break_diff
         return (nanos // NANOSECONDS_PER_MINUTE).sum()
 
-    def trading_index(
+    def trading_index(  # noqa: C901
         self,
         start: Date | Minute,
         end: Date | Minute,
@@ -2348,7 +2364,7 @@ class ExchangeCalendar(ABC):
         force: bool | None = None,
         curtail_overlaps: bool = False,
         ignore_breaks: bool = False,
-        align: pd.Timedelta | str = pd.Timedelta(1, "min"),
+        align: pd.Timedelta | str = ONE_MINUTE,
         align_pm: pd.Timedelta | bool = True,
         parse: bool = True,
     ) -> pd.DatetimeIndex | pd.IntervalIndex:
@@ -2391,7 +2407,7 @@ class ExchangeCalendar(ABC):
             and does not have a time component (or any time component is
             00:00). Otherwise `start` will be interpreted as a time.
 
-            If `period` is one day ("1d") then `start` must be passed as
+            If `period` is one day ("1D") then `start` must be passed as
             a date. The first indice will be either `start`, if `start` is
             a session, or otherwise the nearest session following `start`.
 
@@ -2430,9 +2446,9 @@ class ExchangeCalendar(ABC):
 
             Examples of valid `period` input:
                 pd.Timedelta(minutes=15), pd.Timedelta(minutes=15, hours=2)
-                '15min', '15T', '1H', '4h', '1d', '30s', '2s', '500ms'.
+                '15min', '15T', '1H', '4h', '1D', '30s', '2s', '500ms'.
             Examples of invalid `period` input:
-                '15minutes', '2d'.
+                '15minutes', '2D'.
 
         intervals : default: True
             True to return trading index as a pd.IntervalIndex with indices
@@ -2442,11 +2458,11 @@ class ExchangeCalendar(ABC):
             indices that implicitely represent a period according to
             `closed`.
 
-            If `period` is '1d' then trading index will be returned as a
+            If `period` is '1D' then trading index will be returned as a
             pd.DatetimeIndex.
 
         closed : {"left", "right", "both", "neither"}
-            (ignored if `period` is '1d'.)
+            (ignored if `period` is '1D'.)
 
             If `intervals` is True, the side that intervals should be
             closed on. Must be either "left" or "right" (any time during a
@@ -2470,7 +2486,7 @@ class ExchangeCalendar(ABC):
 
         force_close : default: False
             (ignored if `force` is passed.)
-            (ignored if `period` is '1d')
+            (ignored if `period` is '1D')
             (irrelevant if `intervals` is False and `closed` is "left" or
             "neither")
 
@@ -2485,7 +2501,7 @@ class ExchangeCalendar(ABC):
 
         force_break_close : default: False
             (ignored if `force` is passed.)
-            (ignored if `period` is '1d'.)
+            (ignored if `period` is '1D'.)
             (irrelevant if `intervals` is False and `closed` is "left" or
             "neither.)
 
@@ -2499,7 +2515,7 @@ class ExchangeCalendar(ABC):
             non-trading period.
 
         force : optional
-            (ignored if `period` is '1d'.)
+            (ignored if `period` is '1D'.)
             (irrelevant if `intervals` is False and `closed` is "left" or
             "neither.)
 
@@ -2508,7 +2524,7 @@ class ExchangeCalendar(ABC):
             `force_close` and `force_break_close` will be ignored.
 
         curtail_overlaps : default: False
-            (ignored if `period` is '1d')
+            (ignored if `period` is '1D')
             (irrelevant if (`intervals` is False) or (`force_close` and
             `force_break_close` are both True).)
 
@@ -2525,7 +2541,7 @@ class ExchangeCalendar(ABC):
                 If False, will raise IntervalsOverlapError.
 
         ignore_breaks : default: False
-            (ignored if `period` is '1d')
+            (ignored if `period` is '1D')
             (irrelevant if no session has a break)
 
             Defines whether trading index should respect session breaks.
@@ -2551,9 +2567,9 @@ class ExchangeCalendar(ABC):
             forwards, -ve values to shift indices backwards.
 
             Valid values are (or equivalent):
-                "2min", "3min", "4min", "5min", "6min", "10min", "12min", "15min", "20min",
-                "30min", "-2min", "-4min", "-5min", "-6min", "-10min", "-12min", "-15min",
-                "-20min", "-30min"
+                "2min", "3min", "4min", "5min", "6min", "10min", "12min",
+                "15min", "20min", "30min", "-2min", "-4min", "-5min",
+                "-6min", "-10min", "-12min", "-15min", "-20min", "-30min"
 
             For example, if `intervals` is True and `period` is '5T' then
             the first interval of a session with open time as 07:59 would
@@ -2590,7 +2606,7 @@ class ExchangeCalendar(ABC):
         pd.IntervalIndex or pd.DatetimeIndex
             Trading index.
 
-            If `intervals` is False or `period` is '1d' then returned as a
+            If `intervals` is False or `period` is '1D' then returned as a
                 pd.DatetimeIndex.
             If `intervals` is True (default) returned as pd.IntervalIndex.
 
@@ -2621,7 +2637,7 @@ class ExchangeCalendar(ABC):
                     f"`period` receieved as '{period}' although takes type"
                     " 'pd.Timedelta' or a 'str' that is valid as a single input"
                     " to 'pd.Timedelta'. Examples of valid input: pd.Timestamp('15T'),"
-                    " '15min', '15T', '1H', '4h', '1d', '5s', 500ms'."
+                    " '15min', '15T', '1H', '4h', '1D', '5s', 500ms'."
                 )
                 raise ValueError(msg) from None
 
@@ -2666,7 +2682,6 @@ class ExchangeCalendar(ABC):
                 )
                 raise ValueError(msg) from None
 
-            ONE_HOUR = pd.Timedelta("1h")
             if value > ONE_HOUR or value < -ONE_HOUR or not value or (ONE_HOUR % value):
                 raise ValueError(
                     f"`{name}` must be factor of 1H although received '{value}'."
@@ -2706,8 +2721,7 @@ class ExchangeCalendar(ABC):
 
         if not intervals:
             return _trading_index.trading_index()
-        else:
-            return _trading_index.trading_index_intervals()
+        return _trading_index.trading_index_intervals()
 
     # Internal methods called by constructor.
 
@@ -2723,7 +2737,8 @@ class ExchangeCalendar(ABC):
         Parameters
         ----------
         regular_dates
-            Regular non-standard times and corresponding HolidayCalendars or Int day-of-week.
+            Regular non-standard times and corresponding HolidayCalendars
+            or Int day-of-week.
 
         ad_hoc_dates
             Adhoc non-standard times and corresponding sessions.
@@ -2759,7 +2774,7 @@ class ExchangeCalendar(ABC):
         # List of Series for ad-hoc times.
         ad_hoc = []
         for time_, dti in ad_hoc_dates:
-            dti = dti[(dti >= start_date) & (dti <= end_date)]
+            dti = dti[(dti >= start_date) & (dti <= end_date)]  # noqa: PLW2901
             srs = pd.Series(index=dti, data=days_at_time(dti, time_, self.tz, 0))
             ad_hoc.append(srs)
 
@@ -2807,7 +2822,7 @@ class ExchangeCalendar(ABC):
 
 def _check_breaks_match(break_starts_nanos: np.ndarray, break_ends_nanos: np.ndarray):
     """Checks that break_starts_nanos and break_ends_nanos match."""
-    nats_match = np.equal(NP_NAT == break_starts_nanos, NP_NAT == break_ends_nanos)
+    nats_match = np.equal(break_starts_nanos == NP_NAT, break_ends_nanos == NP_NAT)
     if not nats_match.all():
         raise ValueError(
             f"""

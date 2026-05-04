@@ -22,8 +22,8 @@ malaysia_nuzul_al_quran = pd.to_datetime(
         "2022-04-19",
         "2023-04-08",
         "2024-03-27",
-        "2025-03-17",
-        "2026-03-06",
+        "2025-03-18",
+        "2026-03-07",
         "2027-02-24",
         "2028-02-13",
         "2029-02-01",
@@ -100,8 +100,8 @@ muharram = pd.to_datetime(
         "2022-07-30",
         "2023-07-19",
         "2024-07-07",
-        "2025-06-26",
-        "2026-06-16",
+        "2025-06-27",
+        "2026-06-17",
         "2027-06-06",
         "2028-05-25",
         "2029-05-14",
@@ -177,7 +177,7 @@ muhammad_birthday = pd.to_datetime(
         "2022-10-09",
         "2023-09-28",
         "2024-09-15",
-        "2025-09-04",
+        "2025-09-05",
         "2026-08-25",
         "2027-08-14",
         "2028-08-03",
@@ -206,6 +206,7 @@ muhammad_birthday = pd.to_datetime(
 )
 
 # Malaysia's observances of Eid al-Fitr
+# If falls on Sunday, the following Monday will be observed as a holiday.
 malaysia_eid_al_fitr_first_day = pd.to_datetime(
     [
         "1981-08-01",
@@ -253,8 +254,8 @@ malaysia_eid_al_fitr_first_day = pd.to_datetime(
         "2022-05-03",
         "2023-04-22",
         "2024-04-10",
-        "2025-03-30",
-        "2026-03-20",
+        "2025-03-31",
+        "2026-03-21",
         "2027-03-09",
         "2028-02-26",
         "2029-02-14",
@@ -330,7 +331,7 @@ malaysia_eid_al_adha = pd.to_datetime(
         "2022-07-10",
         "2023-06-29",
         "2024-06-16",
-        "2025-06-06",
+        "2025-06-07",
         "2026-05-27",
         "2027-05-16",
         "2028-05-05",
@@ -360,6 +361,7 @@ malaysia_eid_al_adha = pd.to_datetime(
 )
 
 # Malaysia's observances of Deepavali (Hindu Lunar Calendar)
+# If falls on Sunday, the following Monday will be observed as a holiday.
 deepavali = pd.to_datetime(
     [
         "2002-11-04",
@@ -382,10 +384,16 @@ deepavali = pd.to_datetime(
         "2022-10-24",
         "2023-11-13",
         "2024-10-31",
+        "2025-10-20",
+        "2026-11-09",
+        "2027-10-28",
+        "2028-10-17",
+        "2029-11-05",
     ]
 )
 
-# Malaysia's observances of Thaipusam (Tamil Calendar)
+# Malaysia's observances of Thaipusam (Tamil Calendar).
+# If falls on Sunday, the following Monday will be observed as a holiday.
 thaipusam = pd.to_datetime(
     [
         "2008-01-23",
@@ -405,11 +413,17 @@ thaipusam = pd.to_datetime(
         "2022-01-18",
         "2023-02-04",
         "2024-01-25",
+        "2025-02-11",
+        "2026-02-02",
+        "2027-01-22",
+        "2028-02-09",
+        "2029-01-30",
     ]
 )
 
 # Malaysia's observances of Wesak Day (Chinese Lunar Calendar)
 # source: https://publicholidays.com.my/wesak-day/
+# If falls on Sunday, the following Monday will be observed as a holiday.
 wesak_day = pd.to_datetime(
     [
         "2003-05-15",
@@ -430,12 +444,20 @@ wesak_day = pd.to_datetime(
         "2021-05-26",
         "2022-05-15",
         "2023-05-04",
-        "2024-05-22"
+        "2024-05-22",
+        "2025-05-12",
+        "2026-06-01",
+        "2027-05-20",
+        "2028-05-09",
+        "2029-05-28",
     ]
 )
 
 misc_adhoc = pd.to_datetime(
     [
+        "2027-06-07",  # Yang di-Pertuan Agong's Birthday
+        "2026-06-01",  # Yang di-Pertuan Agong's Birthday
+        "2025-06-02",  # Yang di-Pertuan Agong's Birthday
         "2024-06-03",  # Yang di-Pertuan Agong's Birthday
         "2023-06-05",  # Yang di-Pertuan Agong's Birthday
         "2023-04-21",  # Special Public Holiday's announced by Anwar
@@ -479,25 +501,21 @@ FederalTerritoryDay = Holiday(
     observance=sunday_to_monday,
 )
 
-ChineseNewYear = pd.to_datetime(
-    chinese_lunar_new_year_dates.map(lambda d: sunday_to_monday(d))
-)
+ChineseNewYear = pd.to_datetime(chinese_lunar_new_year_dates.map(sunday_to_monday))
 
-ChineseNewYearDay2 = (ChineseNewYear + timedelta(1)).map(lambda d: sunday_to_monday(d))
+ChineseNewYearDay2 = (ChineseNewYear + timedelta(1)).map(sunday_to_monday)
 
 LabourDay = european_labour_day(observance=sunday_to_monday)
 
 WesakDay = wesak_day
 
-NuzulAlQuran = malaysia_nuzul_al_quran.map(lambda d: sunday_to_monday(d))
+NuzulAlQuran = malaysia_nuzul_al_quran.map(sunday_to_monday)
 
-EidAlFitrDay1 = pd.to_datetime(
-    malaysia_eid_al_fitr_first_day.map(lambda d: sunday_to_monday(d))
-)
+EidAlFitrDay1 = pd.to_datetime(malaysia_eid_al_fitr_first_day.map(sunday_to_monday))
 
-EidAlFitrDay2 = (EidAlFitrDay1 + timedelta(1)).map(lambda d: sunday_to_monday(d))
+EidAlFitrDay2 = (EidAlFitrDay1 + timedelta(1)).map(sunday_to_monday)
 
-EidAlAdha = malaysia_eid_al_adha.map(lambda d: sunday_to_monday(d))
+EidAlAdha = malaysia_eid_al_adha.map(sunday_to_monday)
 
 NationalDay = Holiday(
     "National Day",
@@ -506,7 +524,7 @@ NationalDay = Holiday(
     observance=sunday_to_monday,
 )
 
-Muharram = muharram.map(lambda d: sunday_to_monday(d))
+Muharram = muharram.map(sunday_to_monday)
 
 MalaysiaDay = Holiday(
     "Malaysia Day",
@@ -518,7 +536,7 @@ MalaysiaDay = Holiday(
 
 Deepavali = deepavali
 
-MuhammadBirthday = muhammad_birthday.map(lambda d: sunday_to_monday(d))
+MuhammadBirthday = muhammad_birthday.map(sunday_to_monday)
 
 ChristmasDay = christmas(observance=sunday_to_monday)
 

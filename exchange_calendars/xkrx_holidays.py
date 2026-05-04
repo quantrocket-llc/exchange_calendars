@@ -12,6 +12,8 @@ from .pandas_extensions.korean_holiday import (
     last_business_day,
 )
 
+# ruff: noqa: E501
+
 # Original precomputed KRX holidays
 # that had been maintained formerly in exchange_calendar_xkrx.py.
 original_precomputed_krx_holidays = pd.DatetimeIndex(
@@ -1144,6 +1146,12 @@ manually_added_holidays = pd.DatetimeIndex(
         "2023-05-29",  # Buddha's birthday holiday in lieu
         "2023-10-02",  # Extra day for Chuseok holiday
         "2024-04-10",  # Parliamentary election day
+        "2025-01-27",  # Temporary Public Holiday (Added to create a 6-day long holiday period)
+        "2025-06-03",  # Presidential election
+        "2026-05-25",  # Buddha's birthday holiday in lieu
+        "2027-12-27",  # Christmas holiday in lieu
+        "2028-10-05",  # Extra day for Chuseok holiday
+        "2029-05-21",  # Buddha's birthday holiday in lieu
     ]
 )
 
@@ -1156,17 +1164,17 @@ precomputed_krx_holidays = original_precomputed_krx_holidays.union(
 
 # Korean regular holidays
 NewYearsDay = KoreanSolarHoliday(
-    "New Years Day", month=1, day=1
+    "New Year's Day", month=1, day=1
 )  # New years day previously had 2 additional following holidays
 NewYearsDayAfter = KoreanSolarHoliday(
-    "New Years Day (+1 day)",
+    "New Year's Day (+1 day)",
     month=1,
     day=1,
     offset=Day(1),
     end_date=pd.Timestamp("1998-12-31"),
 )  # This was also removed since 1999
 NewYearsDayAfterAfter = KoreanSolarHoliday(
-    "New Years Day (+2 day)",
+    "New Year's Day (+2 day)",
     month=1,
     day=1,
     offset=Day(2),
