@@ -417,6 +417,14 @@ precomputed_ses_holidays = pd.to_datetime(
         "2026-08-10",  # National Day
         "2026-11-09",  # Deepavali
         "2026-12-25",  # Christmas Day
+        "2027-01-01",  # New Year's Day
+        "2027-02-08",  # Chinese New Year (observed)
+        "2027-03-10",  # Hari Raya Puasa
+        "2027-03-26",  # Good Friday
+        "2027-05-17",  # Hari Raya Haji
+        "2027-05-20",  # Vesak Day
+        "2027-08-09",  # National Day
+        "2027-10-28",  # Deepavali
     ]
 )
 
@@ -431,13 +439,15 @@ class XSESExchangeCalendar(PrecomputedExchangeCalendar):
     NOTE: For now, we are skipping the intra-day break from 12:00 to 13:00.
 
     Due to the complexity around the Singaporean holidays, we are hardcoding
-    a list of holidays covering 1986-2021, inclusive.
+    a list of holidays covering 1986-2027, inclusive.
 
     TODO: There are a handful of half-days (day before Chinese New Year,
     Christmas Eve, etc.). We will add those later.
 
     References
     ----------
+    2027 holidays:
+        https://www.mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027
     Accessed 2021-06-11 for 2021 holidays:
         https://www.sgx.com/securities/trading#Trading%20Hours%20&%20Opening/Closing%20Routine
         https://www.mom.gov.sg/employment-practices/public-holidays
